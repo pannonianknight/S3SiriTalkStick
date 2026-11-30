@@ -1,0 +1,6 @@
+# Private: never commit
+secrets.h
+backup/
+# Downloaded or built
+third_party/
+.DS_Store
