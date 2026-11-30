@@ -14,6 +14,8 @@ class Launcher {
   int selected_ = 0;
   App* active_ = nullptr;
   bool asleep_ = false;
+  void wake();
+  void lightSleep();
   bool screenOn_ = true;
   bool swallow_ = false;
   uint32_t lastInput_ = 0;

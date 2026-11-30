@@ -1,5 +1,8 @@
 #include "Launcher.h"
 #include <M5Unified.h>
+#include <WiFi.h>
+#include <driver/gpio.h>
+#include <esp_sleep.h>
 #include "../../config.h"
 #include "Ui.h"
 
@@ -28,10 +31,7 @@ void Launcher::update() {
   if (pressed) {
     lastInput_ = millis();
     const bool slept = asleep_;
-    if (asleep_) {
-      asleep_ = false;
-      for (int i = 0; i < appCount_; i++) apps_[i]->wake();
-    }
+    if (asleep_) wake();
     if (!screenOn_) {  // the first press only wakes the screen
       setScreen(true);
       swallow_ = slept || !(M5.BtnA.wasPressed() && active_ && active_->holdWakes());
@@ -56,10 +56,13 @@ void Launcher::update() {
 
   const uint32_t idle = millis() - lastInput_;
   if (screenOn_ && idle > SCREEN_OFF_MS) setScreen(false);
-  if (WIFI_OFF_MS && !asleep_ && idle > WIFI_OFF_MS) {
+  if (IDLE_SLEEP_MS && !asleep_ && idle > IDLE_SLEEP_MS) {
     asleep_ = true;
     for (int i = 0; i < appCount_; i++) apps_[i]->sleep();
+    M5.Speaker.end();
   }
+  // Light sleep only on battery (it would drop the USB connection) and only once Wi-Fi is off.
+  if (asleep_ && WiFi.getMode() == WIFI_OFF && M5.Power.getVBUSVoltage() < 4000) lightSleep();
   if (AUTO_POWER_OFF_MS && idle > AUTO_POWER_OFF_MS) powerOff();
 }
 
@@ -112,13 +115,36 @@ void Launcher::powerOff() {
   M5.Power.powerOff();
 }
 
+void Launcher::wake() {
+  asleep_ = false;
+  M5.Speaker.begin();
+  for (int i = 0; i < appCount_; i++) apps_[i]->wake();
+}
+
+// Stops the processor until either button (both read low when pressed) is down.
+void Launcher::lightSleep() {
+  const gpio_num_t buttons[] = {GPIO_NUM_11, GPIO_NUM_12};  // StickS3 front and side
+  for (gpio_num_t pin : buttons) gpio_wakeup_enable(pin, GPIO_INTR_LOW_LEVEL);
+  esp_sleep_enable_gpio_wakeup();
+  const bool slept = esp_light_sleep_start() == ESP_OK;
+  for (gpio_num_t pin : buttons) gpio_wakeup_disable(pin);
+  if (!slept) return;
+  // That press only wakes the stick.
+  lastInput_ = millis();
+  swallow_ = true;
+  setScreen(true);
+  wake();
+}
+
 void Launcher::setScreen(bool on) {
   screenOn_ = on;
   if (on) {
+    setCpuFrequencyMhz(CPU_ACTIVE_MHZ);  // speed up first, so the wake-up is quick
     M5.Display.wakeup();
     M5.Display.setBrightness(SCREEN_BRIGHTNESS);
   } else {
     M5.Display.setBrightness(0);
     M5.Display.sleep();
+    setCpuFrequencyMhz(CPU_IDLE_MHZ);
   }
 }

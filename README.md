@@ -65,8 +65,11 @@ Power button: click to turn on or reset, double-click to turn off.
 
 ## Battery and settings
 
-After 10 minutes without a button press, a paired stick turns Wi-Fi off to save power. The Home app
-may show it as not responding meanwhile. Press a button, wait for the microphone, then speak.
+The processor runs at 240 MHz with the screen on and 80 MHz with it off.
+
+After 2 minutes without a button press, a paired stick goes into idle mode: Wi-Fi and speaker off,
+and on battery the processor sleeps too. The Home app may show it as not responding meanwhile.
+Press a button, wait for the microphone, then speak. Reconnecting can take a while.
 
 Volume, brightness and timeouts are in `config.h`. Flash again after changing them.
 
