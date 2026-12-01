@@ -95,10 +95,11 @@ void SiriDirect::background() {
     Serial.printf("siri wifi=%d paired=%d tv=%d heap=%u\n", hds::wifiUp(), hds::paired(), hds::ready(), ESP.getFreeHeap());
   }
   static uint32_t drawn = 0;
-  if (active_ && dirty && millis() - drawn > 500) {
+  // Keep the request while the screen is off, so the screen is correct when it wakes.
+  if (active_ && dirty && M5.Display.getBrightness() && millis() - drawn > 500) {
     dirty = false;
     drawn = millis();
-    if (M5.Display.getBrightness()) draw();
+    draw();
   }
 }
 
