@@ -14,6 +14,7 @@ class Launcher {
   int selected_ = 0;
   App* active_ = nullptr;
   bool asleep_ = false;
+  void telemetry();
   void wake();
   void lightSleep();
   bool screenOn_ = true;

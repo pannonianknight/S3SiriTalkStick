@@ -5,6 +5,7 @@
 #include <esp_sleep.h>
 #include "../../config.h"
 #include "Ui.h"
+#include <esp_system.h>
 
 Launcher::Launcher(App** apps) : apps_(apps) {
   while (apps_[appCount_]) appCount_++;
@@ -24,7 +25,20 @@ void Launcher::begin() {
   }
 }
 
+// One diagnostic line every 5 s, for judging heat and idle behaviour.
+void Launcher::telemetry() {
+  static uint32_t last = 0;
+  if (millis() - last < 5000) return;
+  last = millis();
+  Serial.printf("tele up=%lu temp=%.1f cpu=%lu wifi=%d screen=%d idle=%d since_input=%lu vbus=%d vbat=%d batt=%d charging=%d reset=%d\n",
+                (unsigned long)(millis() / 1000), temperatureRead(), (unsigned long)getCpuFrequencyMhz(),
+                WiFi.getMode() != WIFI_OFF, screenOn_, asleep_, (unsigned long)((millis() - lastInput_) / 1000),
+                (int)M5.Power.getVBUSVoltage(), (int)M5.Power.getBatteryVoltage(), (int)M5.Power.getBatteryLevel(),
+                (int)M5.Power.isCharging(), (int)esp_reset_reason());
+}
+
 void Launcher::update() {
+  telemetry();
   for (int i = 0; i < appCount_; i++) apps_[i]->background();
 
   const bool pressed = M5.BtnA.wasPressed() || M5.BtnB.wasPressed();
